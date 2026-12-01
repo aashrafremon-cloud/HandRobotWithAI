@@ -65,8 +65,8 @@ class ServerCallbacks:public BLEServerCallbacks{
 };
 class CommandCallbacks:public BLECharacteristicCallbacks{
  void onWrite(BLECharacteristic *ch) override{
-   std::string raw=ch->getValue();if(raw.empty()||raw.size()>128)return;
-   JsonDocument d;auto err=deserializeJson(d,raw);
+   String raw=ch->getValue();if(raw.length()==0||raw.length()>128)return;
+   JsonDocument d;auto err=deserializeJson(d,raw.c_str());
    if(err){Serial.println("Rejected invalid JSON");return;}
    const char *cmd=d["command"]|"";
    if(strcmp(cmd,"STOP")==0){stopAndHold();notifyStatus("stopped");return;}
