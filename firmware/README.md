@@ -16,7 +16,7 @@
 
 ## البرنامج والاتصال
 
-ارفع `handsync_esp32.ino` من Arduino IDE على لوحة ESP32 Dev Module. ثبّت `ArduinoJson`, `Adafruit PWM Servo Driver Library`, و`Adafruit BusIO`، واستخدم ESP32 Arduino Core من Espressif. البرنامج يعلن جهاز BLE باسم `HANDSYNC-ESP32` بخدمة `FFE0` وخصيصة كتابة `FFE1`؛ في الموقع اضغط **Connect Bluetooth** واختر الجهاز. موافقة المتصفح على Bluetooth مطلوبة، لذلك استخدم Chrome أو Edge على صفحة HTTPS.
+ارفع `handsync_esp32.ino` من Arduino IDE على لوحة ESP32 Dev Module. ثبّت `ArduinoJson`, `Adafruit PWM Servo Driver Library`, و`Adafruit BusIO`، واستخدم ESP32 Arduino Core من Espressif. البرنامج يعلن جهاز BLE باسم `HANDSYNC-ESP32` بخدمة `FFE0` وخصيصة كتابة `FFE1`؛ في الموقع اضغط **Connect Bluetooth** واختر الجهاز. الموقع يرسل أوامر حركة قصيرة مثل `0,35,90,120,45` (الإبهام، السبابة، الوسطى، البنصر، الخنصر) كي تناسب MTU الافتراضي للـBLE؛ ورسالة `STOP` تبقى JSON قصيرة. يجب رفع هذا الإصدار الجديد من البرنامج على ESP32، لأن النسخة القديمة التي تقبل JSON للحركة فقط لن تفهم حزمة CSV. موافقة المتصفح على Bluetooth مطلوبة، لذلك استخدم Chrome أو Edge على صفحة HTTPS.
 
 ## المعايرة الأولى الآمنة
 

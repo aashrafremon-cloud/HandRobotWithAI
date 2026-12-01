@@ -66,21 +66,37 @@ class ServerCallbacks:public BLEServerCallbacks{
 class CommandCallbacks:public BLECharacteristicCallbacks{
  void onWrite(BLECharacteristic *ch) override{
    String raw=ch->getValue();if(raw.length()==0||raw.length()>128)return;
-   JsonDocument d;auto err=deserializeJson(d,raw.c_str());
-   if(err){Serial.println("Rejected invalid JSON");return;}
-   const char *cmd=d["command"]|"";
-   if(strcmp(cmd,"STOP")==0){stopAndHold();notifyStatus("stopped");return;}
+   float input[FINGER_COUNT];
+   if(raw.startsWith("{")){
+     JsonDocument d;auto err=deserializeJson(d,raw.c_str());
+     if(err){Serial.println("Rejected invalid JSON");return;}
+     const char *cmd=d["command"]|"";
+     if(strcmp(cmd,"STOP")==0){stopAndHold();notifyStatus("stopped");return;}
+     for(uint8_t i=0;i<FINGER_COUNT;i++){
+       if(!d[KEYS[i]].is<float>()&&!d[KEYS[i]].is<int>())return;
+       input[i]=d[KEYS[i]].as<float>();
+     }
+   }else{
+     // Compact BLE packet: thumb,index,middle,ring,pinky (<=19 bytes).
+     char packet[129];raw.toCharArray(packet,sizeof(packet));char *saveptr=nullptr;
+     for(uint8_t i=0;i<FINGER_COUNT;i++){
+       char *part=strtok_r(i==0?packet:nullptr,",",&saveptr);if(!part)return;
+       char *end=nullptr;long value=strtol(part,&end,10);
+       if(end==part||*end!='\0')return;input[i]=static_cast<float>(value);
+     }
+     if(strtok_r(nullptr,",",&saveptr)!=nullptr)return;
+   }
    if(millis()-lastCommand<MIN_COMMAND_INTERVAL_MS)return;
    float proposed[FINGER_COUNT];
    for(uint8_t i=0;i<FINGER_COUNT;i++){
-     if(!d[KEYS[i]].is<float>()&&!d[KEYS[i]].is<int>())return;
-     float v=d[KEYS[i]].as<float>();
+     float v=input[i];
      if(!isfinite(v)||v<0||v>180)return;
      const float flex=constrain(v,0.0f,180.0f)/180.0f;
      proposed[i]=OPEN_DEG[i]+flex*(CLOSED_DEG[i]-OPEN_DEG[i]);
      proposed[i]=constrain(proposed[i],MIN_DEG[i],MAX_DEG[i]);
    }
    for(uint8_t i=0;i<FINGER_COUNT;i++)targetDeg[i]=proposed[i];
+   Serial.printf("RX angle: %d,%d,%d,%d,%d\n",(int)input[0],(int)input[1],(int)input[2],(int)input[3],(int)input[4]);
    lastCommand=millis();notifyStatus("moving");
  }
 };
