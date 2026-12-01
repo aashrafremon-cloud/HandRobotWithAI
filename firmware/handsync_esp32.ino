@@ -31,6 +31,10 @@ const char *KEYS[FINGER_COUNT]={"thumb","index","middle","ring","pinky"};
 const uint8_t CHANNEL[FINGER_COUNT]={0,1,2,3,4};
 const float MIN_DEG[FINGER_COUNT]={10,10,10,10,10};
 const float MAX_DEG[FINGER_COUNT]={165,165,165,165,165};
+// Servo positions for an OPEN and CLOSED hand. Reverse a finger by swapping
+// its two values here if its servo is mounted in the opposite direction.
+const float OPEN_DEG[FINGER_COUNT]={10,10,10,10,10};
+const float CLOSED_DEG[FINGER_COUNT]={165,165,165,165,165};
 const uint16_t MIN_US[FINGER_COUNT]={500,500,500,500,500};
 const uint16_t MAX_US[FINGER_COUNT]={2500,2500,2500,2500,2500};
 Adafruit_PWMServoDriver pwm(0x40);
@@ -72,14 +76,17 @@ class CommandCallbacks:public BLECharacteristicCallbacks{
      if(!d[KEYS[i]].is<float>()&&!d[KEYS[i]].is<int>())return;
      float v=d[KEYS[i]].as<float>();
      if(!isfinite(v)||v<0||v>180)return;
-     proposed[i]=constrain(v,MIN_DEG[i],MAX_DEG[i]);
+     const float flex=constrain(v,0.0f,180.0f)/180.0f;
+     proposed[i]=OPEN_DEG[i]+flex*(CLOSED_DEG[i]-OPEN_DEG[i]);
+     proposed[i]=constrain(proposed[i],MIN_DEG[i],MAX_DEG[i]);
    }
    for(uint8_t i=0;i<FINGER_COUNT;i++)targetDeg[i]=proposed[i];
    lastCommand=millis();notifyStatus("moving");
  }
 };
 void setup(){
- Serial.begin(115200);Wire.begin();pwm.begin();pwm.setPWMFreq(SERVO_HZ);delay(10);
+ Serial.begin(115200);Wire.begin(21, 22); // ESP32 SDA=GPIO21, SCL=GPIO22
+  pwm.begin();pwm.setPWMFreq(SERVO_HZ);delay(10);
  for(uint8_t i=0;i<FINGER_COUNT;i++)writeAngle(i,currentDeg[i]);
  BLEDevice::init(DEVICE_NAME);BLEDevice::setMTU(128);
  BLEServer *server=BLEDevice::createServer();server->setCallbacks(new ServerCallbacks());
